@@ -36,29 +36,26 @@ The API will be available at `http://localhost`.
 
 ### Running Tests
 
-The tests create accounts, availability, and vaccine inventory. Run integration
-tests only against a disposable instance: the application has no API
-for deleting these fixtures. The test scripts do not truncate the database or
-flush Redis.
+Run the tests against a disposable API instance with its own PostgreSQL and
+Redis. The scripts attempt to cancel known bookings after each test. Test
+accounts, availability, and vaccine inventory remain in the instance.
 
 ```bash
 # Install the test dependencies
 python3 -m pip install -r requirements.txt
 
-# Run offline checks (integration tests are skipped unless explicitly configured)
-python3 -m unittest discover -s src/test -v
+# Check authentication and reservation correctness
+python3 src/test/test_auth.py --target http://localhost
+python3 src/test/test_reservation.py --target http://localhost
 
-# Run integration tests against a running, disposable cluster
-python3 src/test/test_api_auth.py --target http://localhost
-python3 src/test/test_api_reservation.py --target http://localhost
-
-# Run the concurrency test separately
+# Run one burst of 1,000 patients competing for 100 doses and 100 caregivers
 python3 src/test/test_concurrency.py --target http://localhost
 ```
 
-The suite includes regression tests for authentication, inventory validation,
-and reservation recovery. See [the test guide](src/test/README.md)
-for configuration, individual suites, and fixture details.
+The concurrency test reports the booking count and elapsed time. Each script
+accepts `--timeout` in seconds. To discover all tests, run
+`VACCINE_TEST_BASE_URL=http://localhost python3 -m unittest discover -s src/test -v`.
+Discovery skips the API tests when the target is unset.
 
 ### Stopping the Cluster
 
